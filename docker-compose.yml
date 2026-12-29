@@ -1,0 +1,62 @@
+services:
+  # 1. Redpanda: Lightweight Kafka-compatible message broker for real-time AQI streams
+  redpanda:
+    image: redpandadata/redpanda:v24.2.4
+    container_name: aqi-redpanda
+    command:
+      - redpanda
+      - start
+      # Port 9092 listens for other Docker containers; 19092 listens for Python scripts on Windows
+      - --kafka-addr internal://0.0.0.0:9092,external://0.0.0.0:19092
+      # Advertise 127.0.0.1 (IPv4) so Windows doesn't stall trying IPv6 first
+      - --advertise-kafka-addr internal://redpanda:9092,external://127.0.0.1:19092
+      # Cap CPU to 1 core and RAM to 512MB so Docker runs smoothly on a laptop
+      - --smp 1
+      - --memory 512M
+      - --mode dev-container
+      # Skip strict hardware disk I/O checks so Redpanda starts reliably inside Windows WSL2
+      - --overprovisioned
+      - --check=false
+    ports:
+      # Maps Windows port 19092 -> container port 19092 for producer.py & consumer_bronze.py
+      - "19092:19092"
+
+  # 2. Silo (Open-Source MinIO Fork): Local S3-compatible object storage for your Data Lakehouse
+  minio:
+    # Actively maintained drop-in replacement for MinIO on Docker Hub (same S3 API & Web UI)
+    image: pgsty/silo:RELEASE.2026-12-16T00-00-00Z
+    container_name: aqi-minio
+    environment:
+      # Master login credentials (must match MINIO_ACCESS_KEY & MINIO_SECRET_KEY in your .env)
+      MINIO_ROOT_USER: hrishikesh_admin
+      MINIO_ROOT_PASSWORD: PassRishi123
+    # Start the Silo S3 server on port 9000 and Web Console on port 9001
+    command: server /data --console-address ":9001"
+    ports:
+      # 9000 = S3 API endpoint for Python/DuckDB | 9001 = Browser Web Console
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      # Saves uploaded Parquet files on your hard drive so data survives container restarts
+      - minio_data:/data
+
+  # 3. PostgreSQL: Relational database for Airflow job tracking and Gold analytical tables
+  postgres:
+    # Compact Alpine Linux build of Postgres 15
+    image: postgres:15-alpine
+    container_name: aqi-postgres
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow_password
+      POSTGRES_DB: airflow
+    ports:
+      # Exposes PostgreSQL on standard port 5432
+      - "5432:5432"
+    volumes:
+      # Persists database tables on disk across restarts
+      - postgres_data:/var/lib/postgresql/data
+
+# Persistent storage volumes managed automatically by Docker
+volumes:
+  minio_data:
+  postgres_data:
