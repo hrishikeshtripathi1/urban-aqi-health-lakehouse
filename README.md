@@ -23,18 +23,20 @@ Setup & Running Locally
 Start the local containers (make sure Docker Desktop is running):
 #bash
 docker compose up -d
-Use code with caution.
+
+
 Create a virtual environment and install dependencies:
 #bash
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install requests confluent-kafka polars boto3 pyarrow duckdb pytest streamlit
-Use code with caution.
+
 Run the producer and Bronze consumer:
 #bash
 python src/ingestion/producer.py
 python src/ingestion/consumer_bronze.py
-Use code with caution.
+
+
 You can inspect the uploaded Parquet files in the storage web console at http://localhost:9001 under the bronze bucket.
 
 Notes & Trade-offs
