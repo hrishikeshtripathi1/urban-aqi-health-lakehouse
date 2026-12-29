@@ -8,7 +8,6 @@ Open-Meteo API ---> producer.py ---> Redpanda (Kafka) ---> consumer_bronze.py --
                                            |
                                            +---> aqi_dead_letter (failed API responses)
 
-Download diagram SVG
 1. Ingestion (src/ingestion/producer.py): Queries Open-Meteo for current pm2_5, pm10, co, no2, so2, and o3 levels and publishes JSON events to raw_air_quality_telemetry keyed by city. If a request times out or returns invalid JSON, the error is sent to aqi_dead_letter instead of stopping the run.
 2. Bronze Sink (src/ingestion/consumer_bronze.py): Polls unread messages from Redpanda, bundles the batch into a single Parquet file using Polars, and writes it to MinIO/Silo under air_quality/ingestion_date=YYYY-MM-DD/. Kafka offsets are committed manually only after the S3 upload succeeds.
 3. Next Steps (In Progress): Adding a Silver transformation layer with DuckDB to filter out negative or unrealistic sensor spikes into a quarantine bucket, followed by Indian CPCB AQI calculations and a simple Streamlit view.
