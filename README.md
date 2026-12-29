@@ -40,5 +40,7 @@ You can inspect the uploaded Parquet files in the storage web console at http://
 Notes & Trade-offs
 
 • Why Redpanda instead of Apache Kafka: Runs in a single lightweight container (~512MB RAM) with no Zookeeper dependency while using the standard Kafka wire protocol.
+
 • Why manual offset commits: Auto-commit is turned off in consumer_bronze.py so if the script fails mid-upload, Redpanda replays the batch on the next run instead of dropping data.
+
 • Why batch into Parquet: Writing one JSON file per city per hour creates thousands of tiny files over time; buffering each run into a single date-partitioned Parquet file keeps DuckDB scans fast.
